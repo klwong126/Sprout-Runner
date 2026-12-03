@@ -1,0 +1,7 @@
+# Character art is third-party (Etsy) and stays local only — never commit it.
+images/
+*.avif
+
+# Local tooling
+.claude/
+.DS_Store
