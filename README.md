@@ -16,6 +16,11 @@ python3 -m http.server 8765
 ## Character images
 
 Character images are **not included** in this repo. Without them the game uses a built-in placeholder character.
+
+**In the browser (works on the hosted site too):** click **Load my character** under the game and pick either a single picture, or a sprite sheet of 6 frames in a row
+(each cell 280×220, in this order: character, run1, run2, jump, duck, dead). It is saved in that browser only and never uploaded. **Use default** removes it.
+
+**From files (local play):**
 To use your own, put PNGs (transparent background) in an `images/` folder (it is git-ignored):
 
 | File | Used for |

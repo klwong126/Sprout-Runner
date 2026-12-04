@@ -26,14 +26,86 @@
   resize(); window.addEventListener('resize', resize);
 
   // ---------- Images ----------
-  const img = {};
+  // Two sources: files in ./images (local play), then a character the player loaded
+  // into this browser (saved on their device only; never uploaded anywhere).
+  const FRAMES = ['character', 'run1', 'run2', 'jump', 'duck', 'dead'];
+  const SHEET_CELL_RATIO = 280 / 220; // sprite sheet: 6 cells in a row, each 280x220
+  const img = {}, custom = {};
   function load(name) {
     const i = new Image();
     i.onload = () => { img[name] = i; };
     i.src = 'images/' + name + '.png';
   }
-  ['character', 'run1', 'run2', 'jump', 'duck', 'dead'].forEach(load);
-  const pick = (...names) => { for (const n of names) if (img[n]) return img[n]; return null; };
+  FRAMES.forEach(load);
+  const pick = (...names) => {
+    for (const n of names) if (img[n]) return img[n];
+    for (const n of names) if (custom[n]) return custom[n];
+    return null;
+  };
+
+  // Crop a region to its non-transparent bounds so every frame is scaled the same way.
+  function trimmed(src, sx, sy, sw, sh) {
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    const g = c.getContext('2d'); g.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+    const d = g.getImageData(0, 0, sw, sh).data;
+    let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      if (d[(y * sw + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return null;
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+    o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    return o;
+  }
+  function applyCustom(dataUrl) {
+    return new Promise(resolve => {
+      const i = new Image();
+      i.onload = () => {
+        for (const k of Object.keys(custom)) delete custom[k];
+        const cells = Math.round(i.width / (i.height * SHEET_CELL_RATIO));
+        if (cells === FRAMES.length) {
+          const cw = i.width / cells;
+          FRAMES.forEach((n, idx) => { const f = trimmed(i, idx * cw, 0, cw, i.height); if (f) custom[n] = f; });
+        } else {
+          const f = trimmed(i, 0, 0, i.width, i.height); // any single picture becomes the character
+          if (f) custom.character = f;
+        }
+        resolve(true);
+      };
+      i.onerror = () => resolve(false);
+      i.src = dataUrl;
+    });
+  }
+  try { const saved = localStorage.getItem('bulba-character'); if (saved) applyCustom(saved); } catch (e) {}
+
+  const picker = document.getElementById('char-file');
+  const resetBtn = document.getElementById('char-reset');
+  const status = document.getElementById('char-status');
+  const setStatus = msg => { if (status) status.textContent = msg; };
+  function refreshUi() {
+    const has = Object.keys(custom).length > 0;
+    if (resetBtn) resetBtn.hidden = !has;
+    setStatus(has ? 'Your character is saved in this browser only.' : '');
+  }
+  if (picker) picker.addEventListener('change', () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const ok = await applyCustom(reader.result);
+      if (!ok) { setStatus('That file could not be read as an image.'); return; }
+      try { localStorage.setItem('bulba-character', reader.result); refreshUi(); }
+      catch (e) { refreshUi(); setStatus('Loaded, but too big to save. It will reset when you reload.'); }
+      picker.value = ''; picker.blur();
+    };
+    reader.readAsDataURL(file);
+  });
+  if (resetBtn) resetBtn.addEventListener('click', () => {
+    for (const k of Object.keys(custom)) delete custom[k];
+    try { localStorage.removeItem('bulba-character'); } catch (e) {}
+    refreshUi(); resetBtn.blur();
+  });
+  setTimeout(refreshUi, 300);
 
   // ---------- Audio ----------
   let actx = null, muted = false;
@@ -446,7 +518,8 @@
   function drawPlaceholder(x, y, w, h, frame, dead) {
     const cx = x + w / 2;
     ctx.fillStyle = '#4c8f5c';
-    const f = state === 'play' && player.onGround ? (frame ? 3 : -3) : 0;
+    // smooth leg cycle instead of two hard frames
+    const f = state === 'play' && player.onGround ? Math.sin(player.anim * Math.PI) * 4 : 0;
     ctx.beginPath(); ctx.ellipse(cx - 12 + f, y + h - 4, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(cx + 12 - f, y + h - 4, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6cc085';

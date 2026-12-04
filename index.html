@@ -14,6 +14,14 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   @media (orientation: landscape) and (max-height: 500px) { canvas { max-width: calc(100vh * 800 / 260 - 20px); } .help { display: none; } }
   .help { font-size: 14px; opacity: .7; text-align: center; }
+  .loader { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
+  .loader label, .loader button { font: inherit; background: #fff; color: var(--ink); border: 1px solid #c9cfc4; border-radius: 999px;
+    padding: 6px 14px; cursor: pointer; }
+  .loader label:hover, .loader button:hover { background: #eef5ea; }
+  .loader input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .loader label:focus-within { outline: 2px solid #7cbf5a; }
+  #char-status { opacity: .7; }
+  @media (orientation: landscape) and (max-height: 500px) { .loader { display: none; } }
   kbd { background: #fff; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
 </style>
 </head>
@@ -21,6 +29,11 @@
 <canvas id="game"></canvas>
 <div class="help"><kbd>Space</kbd>/<kbd>↑</kbd> jump (hold for higher) · <kbd>↓</kbd> duck / fast-fall · <kbd>P</kbd> pause · <kbd>M</kbd> mute<br>
 On phone: tap to jump · hold the left third to duck · turn sideways for a bigger view</div>
+<div class="loader">
+  <label>Load my character<input id="char-file" type="file" accept="image/*"></label>
+  <button id="char-reset" type="button" hidden>Use default</button>
+  <span id="char-status"></span>
+</div>
 <script src="game.js"></script>
 </body>
 </html>
