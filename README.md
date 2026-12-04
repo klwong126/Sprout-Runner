@@ -2,6 +2,8 @@
 
 An endless runner: jump over rocks and thorn bushes, duck under flying beetles, and see how far you get as the game speeds up.
 
+**[▶ Play it](https://klwong126.github.io/Sprout-Runner/)**
+
 **Controls:** Space / ↑ to jump (hold for higher), ↓ to duck or fast-fall, M to mute.
 On a phone: tap to jump, hold the left third of the screen to duck.
 
