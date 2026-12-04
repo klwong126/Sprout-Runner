@@ -4,28 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sprout Runner</title>
-<style>
-  :root { --bg: #f4f1e8; --ink: #3b4a3a; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 16px; box-sizing: border-box; }
-  canvas { width: 100%; max-width: 900px; aspect-ratio: 800 / 260; border-radius: 14px;
-    box-shadow: 0 6px 24px rgba(40,60,40,.18); touch-action: none; display: block;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  @media (orientation: landscape) and (max-height: 500px) { canvas { max-width: calc(100vh * 800 / 260 - 20px); } .help { display: none; } }
-  .help { font-size: 14px; opacity: .7; text-align: center; }
-  .loader { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
-  .loader label, .loader button { font: inherit; background: #fff; color: var(--ink); border: 1px solid #c9cfc4; border-radius: 999px;
-    padding: 6px 14px; cursor: pointer; }
-  .loader label:hover, .loader button:hover { background: #eef5ea; }
-  .loader button[aria-pressed="true"] { background: #7cbf5a; border-color: #5ea845; color: #fff; }
-  .loader[hidden] { display: none; }
-  .loader input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .loader label:focus-within { outline: 2px solid #7cbf5a; }
-  #char-status { opacity: .7; }
-  @media (orientation: landscape) and (max-height: 500px) { .loader { display: none; } }
-  kbd { background: #fff; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
-</style>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -37,6 +16,6 @@ On phone: tap to jump · hold the left third to duck · turn sideways for a bigg
   <button id="char-reset" type="button" hidden>Use default</button>
   <span id="char-status"></span>
 </div>
-<script src="game.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

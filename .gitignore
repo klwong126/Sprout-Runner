@@ -1,11 +1,9 @@
-# Character art is third-party (Etsy) and stays local only — never commit it.
+# Character art is kept local only and never committed
 images/
-*.avif
-
-# Local tooling
-.claude/
-.DS_Store
-
-# Character fan art: local play only, not published
 characters/
 assets/
+*.avif
+
+# Local tooling and OS files
+.claude/
+.DS_Store
