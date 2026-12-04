@@ -1,4 +1,4 @@
-# Bulbasaur Runner
+# Sprout Runner
 
 An endless runner: jump over rocks and thorn bushes, duck under flying beetles, and see how far you get as the game speeds up.
 

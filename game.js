@@ -1,4 +1,4 @@
-// Bulbasaur Runner — an endless runner.
+// Sprout Runner — an endless runner.
 // Character images are loaded from ./images (see README.md). Any missing image
 // falls back to the next option, and finally to a drawn placeholder.
 (() => {
@@ -8,6 +8,7 @@
   const W = 800, H = 260, GROUND = 222;
   const PLAYER_X = 70, PLAYER_W = 60, PLAYER_H = 60, DUCK_H = 38;
   const GRAVITY = 2500, JUMP_V = -760, HOLD_GRAVITY_SCALE = 0.5, FAST_FALL = 5000;
+  const HOLD_TIME = 0.12; // holding jump only boosts this long, so the highest jump stays on screen
   const START_SPEED = 380, MAX_SPEED = 950, ACCEL = 7;
   const JUMP_BUFFER = 0.13;      // seconds a jump press is remembered before landing
   const BERRY_POINTS = 10, STREAK_BONUS = 50, STREAK_LEN = 5;
@@ -26,22 +27,44 @@
   resize(); window.addEventListener('resize', resize);
 
   // ---------- Images ----------
-  // Two sources: files in ./images (local play), then a character the player loaded
-  // into this browser (saved on their device only; never uploaded anywhere).
+  // Character "skins". Folder skins are local files (git-ignored, so they only exist when
+  // playing from your own computer). "custom" is a character loaded into this browser
+  // (saved on the device only; never uploaded). "sprout" is the built-in drawn placeholder.
   const FRAMES = ['character', 'run1', 'run2', 'jump', 'duck', 'dead'];
   const SHEET_CELL_RATIO = 280 / 220; // sprite sheet: 6 cells in a row, each 280x220
-  const img = {}, custom = {};
-  function load(name) {
-    const i = new Image();
-    i.onload = () => { img[name] = i; };
-    i.src = 'images/' + name + '.png';
+  const FOLDER_SKINS = [
+    { id: 'teal', label: 'Teal', dir: 'characters/teal/' },
+    { id: 'pink', label: 'Pink', dir: 'characters/pink/' },
+    { id: 'classic', label: 'Classic', dir: 'images/' },
+  ];
+  const SKIN_ORDER = ['teal', 'pink', 'classic', 'custom', 'sprout'];
+  const SKIN_LABELS = { teal: 'Teal', pink: 'Pink', classic: 'Classic', custom: 'My upload', sprout: 'Sprout' };
+  const skins = { teal: {}, pink: {}, classic: {}, custom: {}, sprout: {} };
+  const custom = skins.custom;
+  let selectedSkin = null;
+  try { selectedSkin = localStorage.getItem('bulba-skin'); } catch (e) {}
+  const skinReady = id => id === 'sprout' || Object.keys(skins[id] || {}).length > 0;
+  function activeSkin() {
+    if (selectedSkin && skinReady(selectedSkin)) return selectedSkin;
+    return SKIN_ORDER.find(skinReady);
   }
-  FRAMES.forEach(load);
+  for (const s of FOLDER_SKINS) {
+    for (const name of FRAMES) {
+      const i = new Image();
+      i.onload = () => { skins[s.id][name] = i; scheduleUi(); };
+      i.src = s.dir + name + '.png';
+    }
+  }
   const pick = (...names) => {
-    for (const n of names) if (img[n]) return img[n];
-    for (const n of names) if (custom[n]) return custom[n];
+    const set = skins[activeSkin()];
+    for (const n of names) if (set[n]) return set[n];
     return null;
   };
+  function selectSkin(id) {
+    selectedSkin = id;
+    try { localStorage.setItem('bulba-skin', id); } catch (e) {}
+    refreshUi();
+  }
 
   // Crop a region to its non-transparent bounds so every frame is scaled the same way.
   function trimmed(src, sx, sy, sw, sh) {
@@ -81,11 +104,29 @@
   const picker = document.getElementById('char-file');
   const resetBtn = document.getElementById('char-reset');
   const status = document.getElementById('char-status');
+  const skinBar = document.getElementById('skin-picker');
   const setStatus = msg => { if (status) status.textContent = msg; };
+  let uiTimer = 0;
+  function scheduleUi() { clearTimeout(uiTimer); uiTimer = setTimeout(refreshUi, 50); }
   function refreshUi() {
     const has = Object.keys(custom).length > 0;
     if (resetBtn) resetBtn.hidden = !has;
-    setStatus(has ? 'Your character is saved in this browser only.' : '');
+    setStatus(has ? 'Your upload is saved in this browser only.' : '');
+    if (!skinBar) return;
+    const available = SKIN_ORDER.filter(skinReady);
+    const active = activeSkin();
+    skinBar.hidden = available.length < 2;
+    const key = available.join(',');
+    if (skinBar.dataset.skins !== key) { // rebuild only when the set of characters changes
+      skinBar.dataset.skins = key;
+      skinBar.replaceChildren(...available.map(id => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = SKIN_LABELS[id]; b.dataset.skin = id;
+        b.addEventListener('click', () => { selectSkin(id); b.blur(); });
+        return b;
+      }));
+    }
+    for (const b of skinBar.children) b.setAttribute('aria-pressed', String(b.dataset.skin === active));
   }
   if (picker) picker.addEventListener('change', () => {
     const file = picker.files && picker.files[0];
@@ -94,8 +135,8 @@
     reader.onload = async () => {
       const ok = await applyCustom(reader.result);
       if (!ok) { setStatus('That file could not be read as an image.'); return; }
-      try { localStorage.setItem('bulba-character', reader.result); refreshUi(); }
-      catch (e) { refreshUi(); setStatus('Loaded, but too big to save. It will reset when you reload.'); }
+      try { localStorage.setItem('bulba-character', reader.result); selectSkin('custom'); }
+      catch (e) { selectSkin('custom'); setStatus('Loaded, but too big to save. It will reset when you reload.'); }
       picker.value = ''; picker.blur();
     };
     reader.readAsDataURL(file);
@@ -156,7 +197,7 @@
   // ---------- Input ----------
   function tryJump() {
     if (player.onGround && !player.ducking) {
-      player.vy = JUMP_V; player.onGround = false; jumpBuffer = 0; sfx.jump();
+      player.vy = JUMP_V; player.onGround = false; player.air = 0; jumpBuffer = 0; sfx.jump();
       return true;
     }
     return false;
@@ -268,7 +309,8 @@
     player.ducking = keys.down && player.onGround;
     if (!player.onGround) {
       let g = GRAVITY;
-      if (keys.jump && player.vy < 0) g *= HOLD_GRAVITY_SCALE;
+      player.air += dt;
+      if (keys.jump && player.vy < 0 && player.air < HOLD_TIME) g *= HOLD_GRAVITY_SCALE;
       if (keys.down) g = FAST_FALL;
       player.vy += g * dt;
       player.y += player.vy * dt;
@@ -651,7 +693,7 @@
 
     const overlay = () => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(0, 0, W, H); };
     if (state === 'title') {
-      text('Bulbasaur Runner', W / 2, 80, 32);
+      text('Sprout Runner', W / 2, 80, 32);
       text('Press Space or tap to start', W / 2, 118, 16);
       text('Grab berries · clear obstacles by a hair for bonus · find the rare shield', W / 2, 142, 13, 'center', mix('#7d8a7c', '#9c99b8', nightT));
     } else if (state === 'paused') {

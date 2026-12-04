@@ -5,3 +5,7 @@ images/
 # Local tooling
 .claude/
 .DS_Store
+
+# Character fan art: local play only, not published
+characters/
+assets/
